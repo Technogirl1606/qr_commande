@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { router, Link } from '@inertiajs/vue3'
+import { useWebPush } from '@/composables/useWebPush'
 
 interface OrderLine {
   name: string
@@ -33,7 +34,10 @@ interface DailyStats {
 const props = defineProps<{
   orders: OrderRow[]
   stats: DailyStats
+  vapidPublicKey?: string
 }>()
+
+const push = useWebPush(props.vapidPublicKey ?? '')
 
 const activeCount = computed(() => props.orders.length)
 
@@ -97,17 +101,30 @@ const tick = ref(0)
 let tickTimer: ReturnType<typeof setInterval> | undefined
 let pollTimer: ReturnType<typeof setInterval> | undefined
 
+function handleSwMessage(event: MessageEvent) {
+  if (event.data?.type === 'NEW_ORDER_PUSH') {
+    router.reload({ only: ['orders', 'stats'], preserveUrl: true })
+  }
+}
+
 onMounted(() => {
   tickTimer = setInterval(() => tick.value++, 30_000)
 
   pollTimer = setInterval(() => {
     router.reload({ only: ['orders', 'stats'], preserveUrl: true })
   }, 5_000)
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('message', handleSwMessage)
+  }
 })
 
 onUnmounted(() => {
   clearInterval(tickTimer)
   clearInterval(pollTimer)
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.removeEventListener('message', handleSwMessage)
+  }
 })
 
 function elapsedLabel(createdAt: string): { text: string; cls: string } {
@@ -153,6 +170,79 @@ const columns = computed(() => [
           <span class="h-2 w-2 rounded-full bg-green-500 animate-pulse"></span>
           mise à jour automatique
         </span>
+      </div>
+    </div>
+
+    <!-- Barre PWA & Notifications Push multi-appareils -->
+    <div class="mb-4 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="text-xs text-gray-600 flex-1 min-w-52">
+        <template v-if="!push.isSecure.value">
+          <span class="font-semibold text-amber-700">⚠️ Notifications Push :</span>
+          ouvrez l'application en <strong>HTTPS</strong> (ou <code>localhost</code>) pour activer les alertes même écran éteint.
+        </template>
+        <template v-else-if="push.needsIosHomeScreen.value">
+          <span class="font-semibold text-gray-800">📱 Sur iPhone / iPad :</span>
+          touchez <strong>Partager</strong> puis <strong>Sur l'écran d'accueil</strong> pour recevoir les notifications Push.
+        </template>
+        <template v-else-if="!push.isSupported.value">
+          Les notifications Push ne sont pas supportées par ce navigateur.
+        </template>
+        <template v-else-if="push.permission.value === 'denied'">
+          <span class="font-semibold text-red-600">Notifications bloquées :</span>
+          autorisez-les dans les paramètres de votre navigateur pour cet appareil.
+        </template>
+        <template v-else-if="push.isSubscribed.value">
+          <span class="font-semibold text-green-700">✅ Notifications Push actives sur cet appareil</span>
+          <span class="text-gray-500"> — vous recevrez les alertes même appli fermée.</span>
+        </template>
+        <template v-else>
+          <span class="font-semibold text-gray-800">Recevoir les alertes sur cet appareil :</span>
+          activez les notifications pour être prévenu même si la page est fermée.
+        </template>
+        <div v-if="push.feedback.value" class="text-[11px] text-gray-500 mt-1">
+          {{ push.feedback.value }}
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          v-if="push.canInstallPwa.value"
+          type="button"
+          @click="push.installPwa()"
+          class="px-3 py-1.5 rounded-lg border border-gray-300 bg-white text-gray-800 text-xs font-semibold hover:bg-gray-100"
+        >
+          📲 Installer l'appli
+        </button>
+
+        <template v-if="push.isSecure.value && !push.needsIosHomeScreen.value && push.isSupported.value && push.permission.value !== 'denied'">
+          <button
+            v-if="!push.isSubscribed.value"
+            type="button"
+            :disabled="push.loading.value"
+            @click="push.subscribe()"
+            class="px-3.5 py-1.5 rounded-lg bg-red-600 text-white text-xs font-semibold hover:bg-red-700 disabled:opacity-50"
+          >
+            {{ push.loading.value ? 'Activation...' : '🔔 Activer les notifications' }}
+          </button>
+          <template v-else>
+            <button
+              type="button"
+              :disabled="push.loading.value"
+              @click="push.sendTest()"
+              class="px-3 py-1.5 rounded-lg border border-gray-300 bg-white text-gray-800 text-xs font-semibold hover:bg-gray-100 disabled:opacity-50"
+            >
+              Tester
+            </button>
+            <button
+              type="button"
+              :disabled="push.loading.value"
+              @click="push.unsubscribe()"
+              class="px-3 py-1.5 rounded-lg text-xs text-gray-500 hover:text-red-600 disabled:opacity-50"
+            >
+              Désactiver
+            </button>
+          </template>
+        </template>
       </div>
     </div>
 

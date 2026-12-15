@@ -22,13 +22,19 @@ return [
         'key' => env('RESEND_API_KEY'),
     ],
 
-'paydunya' => [
-    'mode' => env('PAYDUNYA_MODE', 'test'),
-    'master_key' => env('PAYDUNYA_MASTER_KEY'),
-    'private_key' => env('PAYDUNYA_PRIVATE_KEY'),
-    'token' => env('PAYDUNYA_TOKEN'),
-    'store_name' => env('PAYDUNYA_STORE_NAME', 'QR_resto'),
-],
+    'paydunya' => [
+        'mode' => env('PAYDUNYA_MODE', 'test'),
+        'master_key' => env('PAYDUNYA_MASTER_KEY'),
+        'private_key' => env('PAYDUNYA_PRIVATE_KEY'),
+        'token' => env('PAYDUNYA_TOKEN'),
+        'store_name' => env('PAYDUNYA_STORE_NAME', 'QR_resto'),
+    ],
+
+    'webpush' => [
+        'subject' => env('VAPID_SUBJECT', config('app.url', 'mailto:admin@example.com')),
+        'public_key' => env('VAPID_PUBLIC_KEY'),
+        'private_key' => env('VAPID_PRIVATE_KEY'),
+    ],
 
     'ses' => [
         'key' => env('AWS_ACCESS_KEY_ID'),

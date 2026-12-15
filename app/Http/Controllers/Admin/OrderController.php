@@ -6,6 +6,7 @@ use App\OrderStatus;
 use App\PaymentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Services\WebPushService;
 use Carbon\CarbonImmutable as Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
@@ -20,7 +21,7 @@ class OrderController extends Controller
      * Liste les commandes actives et payées (pas encore servies ni annulées),
      * pour l'écran cuisine.
      */
-    public function index(): Response
+    public function index(WebPushService $webPush): Response
     {
         $orders = Order::query()
             ->paid()
@@ -53,6 +54,7 @@ class OrderController extends Controller
         return Inertia::render('Admin/Orders/Index', [
             'orders' => $orders,
             'stats' => $this->statsForDate(today()),
+            'vapidPublicKey' => $webPush->getPublicKey(),
         ]);
     }
 

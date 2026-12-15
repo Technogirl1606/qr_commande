@@ -46,11 +46,9 @@ class MenuController extends Controller
                     $token = request('token') ?? $order->payment_reference;
                     $confirmation = (new \App\Services\PaydunyaService())->confirmInvoice($token);
                     if ($confirmation && ($confirmation['status'] ?? '') === 'completed') {
-                        $order->update([
-                            'payment_status' => PaymentStatus::Paye,
-                            'paid_at' => now(),
-                            'status' => \App\OrderStatus::Nouvelle,
-                        ]);
+                        if ($order->markAsPaid()) {
+                            app(\App\Services\WebPushService::class)->sendNewOrderNotification($order);
+                        }
                     }
                 }
 

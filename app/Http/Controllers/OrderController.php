@@ -161,12 +161,8 @@ class OrderController extends Controller
                 $order = Order::where('payment_reference', $token)->first();
             }
 
-            if ($order) {
-                $order->update([
-                    'payment_status' => PaymentStatus::Paye,
-                    'paid_at' => now(),
-                    'status' => OrderStatus::Nouvelle,
-                ]);
+            if ($order && $order->markAsPaid()) {
+                app(\App\Services\WebPushService::class)->sendNewOrderNotification($order);
             }
         }
 

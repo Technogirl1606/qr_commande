@@ -33,3 +33,12 @@ initializeTheme();
 
 // This will listen for flash toast data from the server...
 initializeFlashToast();
+
+// Register Service Worker for PWA & Web Push notifications
+if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {
+            // Silencieux si l'environnement ne supporte pas le Service Worker
+        });
+    });
+}

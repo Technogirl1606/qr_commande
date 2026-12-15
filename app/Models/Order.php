@@ -67,6 +67,31 @@ class Order extends Model
 
 
     /**
+     * Marque la commande comme payée de façon atomique.
+     * Retourne true uniquement la première fois (évite les notifications en double).
+     */
+    public function markAsPaid(): bool
+    {
+        $now = now();
+        $updated = static::whereKey($this->id)
+            ->where('payment_status', '!=', PaymentStatus::Paye->value)
+            ->update([
+                'payment_status' => PaymentStatus::Paye->value,
+                'paid_at' => $now,
+                'status' => OrderStatus::Nouvelle->value,
+            ]);
+
+        if ($updated > 0) {
+            $this->payment_status = PaymentStatus::Paye;
+            $this->paid_at = $now;
+            $this->status = OrderStatus::Nouvelle;
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
      * Numéro de ticket lisible, affiché au client et en cuisine (ex : #014).
      * Basé sur l'id — pas de colonne dédiée à gérer ni de risque de collision.
      */

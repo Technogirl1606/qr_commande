@@ -6,6 +6,7 @@ use App\Http\Controllers\OrderController;
 use App\Http\Controllers\Admin\ItemController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\OrderController as KitchenController;
+use App\Http\Controllers\Admin\PushSubscriptionController;
 use App\Http\Controllers\Admin\TableController;
 use App\Http\Controllers\Admin\SettingController;
 use App\orderStatus;
@@ -50,6 +51,10 @@ Route::middleware(['auth', 'verified'])->prefix('admin')->name('admin.')->group(
     Route::get('/kitchen', [KitchenController::class, 'index'])->name('orders.index');
     Route::patch('/kitchen/{order}/advance', [KitchenController::class, 'advance'])->name('orders.advance');
     Route::get('/history', [KitchenController::class, 'history'])->name('orders.history');
+
+    Route::post('/push-subscriptions', [PushSubscriptionController::class, 'store'])->name('push.store');
+    Route::delete('/push-subscriptions', [PushSubscriptionController::class, 'destroy'])->name('push.destroy');
+    Route::post('/push-subscriptions/test', [PushSubscriptionController::class, 'test'])->name('push.test');
 
     Route::get('/tables', [TableController::class, 'index'])->name('tables.index');
     Route::get('/tables/create', [TableController::class, 'create'])->name('tables.create');
